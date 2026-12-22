@@ -18,7 +18,7 @@ Redirect Guard provides three complementary protections for Android 10+:
 
 - Uses Android's user-approved VpnService and routes only DNS traffic addressed to its local DNS endpoint into the VPN interface; ordinary application data traffic is not tunneled by this implementation.
 - Parses IPv4 UDP DNS questions locally. A blocked Shopee/custom hostname receives a synthetic NXDOMAIN response, so that DNS question is not forwarded to the upstream resolver.
-- Allowed DNS questions are forwarded through a socket protected from the VPN to the active network's configured DNS server. Public DNS fallback is used if those servers cannot answer.
+- Allowed DNS questions are forwarded through a socket protected from the VPN to DNS servers advertised by the underlying non-VPN network. If no such DNS server responds, the request fails closed with SERVFAIL; the app does not silently switch to a public resolver.
 - The service displays an ongoing Android notification while active. The user can stop it from the notification or the app.
 - DNS question names are processed in memory only; the service does not keep a query log.
 
@@ -30,7 +30,7 @@ This is a **DNS hostname filter**, not an HTTPS content inspector or a universal
 - It blocks configured hostnames, not URL paths, query strings, or search terms inside HTTPS. It cannot inspect the actual search phrase sent to Shopee.
 - A DNS block can prevent a fresh connection to a known blocked hostname before the app reaches that server. It cannot undo a request already sent, clear search history, or guarantee that every Shopee endpoint is covered.
 - A large DNS response that requires TCP fallback may not resolve correctly in this version. The service intentionally does not claim complete DNS protocol coverage.
-- Allowed hostnames are sent to the active network's DNS resolver; if it cannot answer, the app may use public DNS fallback (Cloudflare or Google). This is disclosed in the app.
+- Allowed hostnames are sent only to DNS servers advertised by the underlying network. If they cannot answer, the app returns SERVFAIL instead of silently switching to a third-party public resolver. The network DNS provider can observe the hostnames it resolves.
 - Android permits only one active VPN service per user/profile. Enabling Redirect Guard's VPN may replace another VPN.
 
 ## App-to-app launch guard
