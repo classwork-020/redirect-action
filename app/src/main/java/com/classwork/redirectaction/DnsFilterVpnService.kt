@@ -43,12 +43,14 @@ class DnsFilterVpnService : VpnService() {
         }.getOrNull()
 
         if (established == null) {
+            AppPrefs.setDnsVpnEnabled(this, false)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
 
         tunnel = established
+        AppPrefs.setDnsVpnEnabled(this, true)
         running.set(true)
         worker = Thread({ packetLoop(established) }, "RedirectGuard-DNS").apply {
             isDaemon = true
@@ -175,6 +177,7 @@ class DnsFilterVpnService : VpnService() {
     }
 
     private fun stopVpn() {
+        AppPrefs.setDnsVpnEnabled(this, false)
         running.set(false)
         runCatching { tunnel?.close() }
         tunnel = null
