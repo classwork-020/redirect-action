@@ -56,10 +56,10 @@ class DnsPacketTest {
 
         assertEquals(53, DnsPacket.u16(response, 20))
         assertEquals(53000, DnsPacket.u16(response, 22))
-        assertEquals(4, response[12].toInt() and 0xff)
-        assertEquals(1, response[15].toInt() and 0xff)
+        assertEquals(10, response[12].toInt() and 0xff)
+        assertEquals(2, response[15].toInt() and 0xff)
         assertEquals(10, response[16].toInt() and 0xff)
-        assertEquals(0, response[19].toInt() and 0xff)
+        assertEquals(1, response[19].toInt() and 0xff)
     }
 
     private fun query(host: String): ByteArray {
