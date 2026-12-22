@@ -10,7 +10,7 @@ internal object DnsPacket {
         if (message.size < 17) return null
         val flags = u16(message, 2)
         val questionCount = u16(message, 4)
-        if (flags and 0x8000 != 0 || questionCount < 1) return null
+        if (flags and 0x8000 != 0 || questionCount != 1) return null
 
         var offset = 12
         val labels = mutableListOf<String>()
