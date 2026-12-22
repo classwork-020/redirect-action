@@ -35,6 +35,13 @@ class DnsPacketTest {
     }
 
     @Test
+    fun matchesShopeeAndCustomBlockedHosts() {
+        assertTrue(DestinationPolicy.isBlockedHost("api.shopee.co.th", true, emptySet()))
+        assertTrue(DestinationPolicy.isBlockedHost("ads.example.net", false, setOf("example.net")))
+        assertFalse(DestinationPolicy.isBlockedHost("notshopee.co.th", true, emptySet()))
+    }
+
+    @Test
     fun parsesIpv4UdpDnsPacket() {
         val dns = query("example.com")
         val packet = ipv4UdpPacket(dns)
