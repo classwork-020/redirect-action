@@ -12,9 +12,17 @@ internal object AppPrefs {
     private const val KEY_APP_TO_APP_DISCLOSURE = "app_to_app_disclosure_accepted"
     private const val KEY_SHOPEE_APP = "block_shopee_app"
     private const val KEY_CUSTOM_PACKAGES = "custom_blocked_packages"
+    private const val KEY_DNS_VPN_ENABLED = "dns_vpn_enabled"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun isDnsVpnEnabled(context: Context) =
+        prefs(context).getBoolean(KEY_DNS_VPN_ENABLED, false)
+
+    fun setDnsVpnEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_DNS_VPN_ENABLED, value).apply()
+    }
 
     fun language(context: Context): String {
         val saved = prefs(context).getString(KEY_LANGUAGE, null)

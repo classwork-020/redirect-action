@@ -29,6 +29,11 @@ internal object DestinationPolicy {
 
     fun isBlocked(uri: URI, blockShopee: Boolean, customHosts: Set<String>): Boolean {
         val host = normalizeHost(uri.host) ?: return false
+        return isBlockedHost(host, blockShopee, customHosts)
+    }
+
+    fun isBlockedHost(rawHost: String, blockShopee: Boolean, customHosts: Set<String>): Boolean {
+        val host = normalizeHost(rawHost) ?: return false
         val builtInMatch = blockShopee && shopeeDomains.any { matchesDomain(host, it) }
         val customMatch = customHosts.any { matchesDomain(host, it) }
         return builtInMatch || customMatch
