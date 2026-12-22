@@ -1,5 +1,14 @@
 # Redirect Guard
 
+## Download for Android
+
+**[⬇ Download Redirect Guard v0.3.0 APK](https://github.com/classwork-020/redirect-action/raw/refs/heads/main/downloads/Redirect-Guard-v0.3.0.apk)**
+
+Android 10+ · Debug build · 2.45 MB
+
+Install the APK manually. Android may ask you to allow installation from your browser or file manager. This is a test build, not a Play Store release.
+
+
 Redirect Guard provides three complementary protections for Android 10+:
 
 1. **Browser interception** checks HTTP/HTTPS redirect destinations before opening them in a browser.
