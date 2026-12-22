@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -105,7 +106,7 @@ class DnsFilterVpnService : VpnService() {
     }
 
     private fun forwardDns(query: ByteArray): ByteArray? {
-        val servers = runCatching {
+        val candidates = runCatching {
             val connectivity = getSystemService(ConnectivityManager::class.java)
             connectivity.allNetworks
                 .filter { network ->
@@ -114,17 +115,18 @@ class DnsFilterVpnService : VpnService() {
                         !capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) &&
                         capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 }
-                .flatMap { network -> connectivity.getLinkProperties(network)?.dnsServers.orEmpty() }
-                .filterNot { it.hostAddress == DNS_ADDRESS }
+                .flatMap { network ->
+                    connectivity.getLinkProperties(network)?.dnsServers.orEmpty()
+                        .filterNot { it.isLoopbackAddress || it.isAnyLocalAddress || it.hostAddress == DNS_ADDRESS }
+                        .map { server -> network to server }
+                }
+                .distinct()
         }.getOrDefault(emptyList())
 
-        val candidates = servers
-            .filterNot { it.isLoopbackAddress || it.isAnyLocalAddress || it.hostAddress == DNS_ADDRESS }
-            .distinct()
-
-        for (server in candidates) {
+        for ((network, server) in candidates) {
             val response = runCatching {
                 DatagramSocket().use { socket ->
+                    network.bindSocket(socket)
                     if (!protect(socket)) return@use null
                     socket.soTimeout = DNS_TIMEOUT_MS
                     val address = InetSocketAddress(server, 53)
