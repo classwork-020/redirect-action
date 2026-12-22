@@ -106,8 +106,8 @@ class MainActivity : Activity() {
         content.addView(text(
             Texts.get(
                 this,
-                "กรองคำขอ DNS บนเครื่องก่อนแอปเชื่อมต่อไปยังโดเมนที่ถูกบล็อก ต้องอนุญาต VPN จาก Android และจะแสดงการแจ้งเตือนขณะทำงาน ชื่อโดเมนที่อนุญาตจะส่งต่อไปยัง DNS ของเครือข่าย หรือ DNS สาธารณะสำรองเมื่อจำเป็น",
-                "Filters DNS requests on this device before apps connect to blocked domains. Android VPN approval is required and a persistent notification is shown while active. Allowed hostnames are sent to the network DNS resolver, with public DNS fallback if needed."
+                "กรองคำขอ DNS บนเครื่องก่อนแอปเชื่อมต่อไปยังโดเมนที่ถูกบล็อก ต้องอนุญาต VPN จาก Android และจะแสดงการแจ้งเตือนขณะทำงาน ชื่อโดเมนที่อนุญาตจะส่งต่อไปยัง DNS ของเครือข่ายเท่านั้น",
+                "Filters DNS requests on this device before apps connect to blocked domains. Android VPN approval is required and a persistent notification is shown while active. Allowed hostnames are sent only to the underlying network DNS resolver."
             ),
             13, muted, false
         ).apply { setPadding(0, dp(2), 0, dp(8)) })
