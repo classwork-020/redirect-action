@@ -54,7 +54,7 @@ Google Play restricts Accessibility API use. This project does not mark itself a
 
 Settings are stored locally with Android SharedPreferences. The app does not store a browsing log or Accessibility events. The App-to-app service requests only window-state events, does not request screen content, and does not upload event data.
 
-The DNS VPN reads DNS question names in memory to apply the block list. It does not record query history. Allowed hostnames are forwarded to the network's configured DNS resolver, with Cloudflare/Google public DNS fallback if necessary. DNS providers can observe the hostnames they resolve. The VPN does not decrypt HTTPS or inspect search terms, page paths, or app payloads.
+The DNS VPN reads DNS question names in memory to apply the block list. It does not record query history. Allowed hostnames are forwarded only to DNS servers advertised by the underlying non-VPN network. If none responds, the app returns SERVFAIL rather than silently switching to a third-party resolver. DNS providers can observe the hostnames they resolve. The VPN does not decrypt HTTPS or inspect search terms, page paths, or app payloads.
 
 The browser redirect inspector makes a minimal network request to the source URL so it can read the redirect response. It does not intentionally attach app cookies, authentication headers, or a referrer. The request can include the original URL query because it is part of the source link. If a redirect points to a blocked Shopee host, the inspector checks the Location header and stops before making a request to that Shopee destination. Browser inspection is not offline and requires the Android INTERNET permission.
 
