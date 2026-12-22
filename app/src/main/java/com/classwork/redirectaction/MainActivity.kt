@@ -3,6 +3,7 @@ package com.classwork.redirectaction
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.role.RoleManager
+import android.net.VpnService
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
@@ -17,7 +18,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 
-class MainActivity : Activity() {
+class MainActivity : Activity() {\n    companion object { private const val REQUEST_DNS_VPN = 1002 }
     private val blue = Color.rgb(37, 99, 235)
     private val dark = Color.rgb(15, 23, 42)
     private val muted = Color.rgb(100, 116, 139)
@@ -96,6 +97,37 @@ class MainActivity : Activity() {
             AppPrefs.setCustomHosts(this, hosts.text.toString())
             hosts.clearFocus()
         })
+
+        content.addView(text(
+            Texts.get(this, "การป้องกันระดับเครือข่าย (DNS VPN)", "Network-level protection (DNS VPN)"),
+            18, dark, true
+        ).apply { setPadding(0, dp(28), 0, dp(4)) })
+        content.addView(text(
+            Texts.get(
+                this,
+                "กรองคำขอ DNS บนเครื่องก่อนแอปเชื่อมต่อไปยังโดเมนที่ถูกบล็อก ต้องอนุญาตการเชื่อมต่อ VPN จาก Android และจะแสดงการแจ้งเตือนขณะทำงาน",
+                "Filters DNS requests on this device before apps connect to blocked domains. Android VPN approval is required and a persistent notification is shown while active."
+            ),
+            13, muted, false
+        ).apply { setPadding(0, dp(2), 0, dp(8)) })
+
+        content.addView(Switch(this@MainActivity).apply {
+            text = Texts.get(this@MainActivity, "เปิดการกรอง DNS ผ่าน VPN", "Enable DNS filtering VPN")
+            textSize = 16f
+            isChecked = AppPrefs.isDnsVpnEnabled(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                if (checked) requestDnsVpnPermission()
+                else stopDnsVpn()
+            }
+        }, marginParams(top = 8, bottom = 8))
+        content.addView(text(
+            Texts.get(
+                this,
+                "ข้อจำกัด: กรองได้เฉพาะชื่อโดเมนที่ส่งผ่าน DNS ปกติ ไม่เห็น URL path หรือคำค้นหาใน HTTPS และอาจหลบได้ด้วย DNS-over-HTTPS, IP ที่แคชไว้ หรือการเชื่อมต่อที่ไม่ใช้ DNS",
+                "Limitations: Filters hostnames sent through ordinary DNS only. It cannot see HTTPS paths or search terms, and can be bypassed by DNS-over-HTTPS, cached IPs, or connections that do not use DNS."
+            ),
+            12, muted, false
+        ).apply { setPadding(0, dp(4), 0, dp(8)) })
 
         content.addView(text(
             Texts.get(this, "การป้องกันการเปิดแอปข้ามแอป", "App-to-app launch protection"),
@@ -198,6 +230,46 @@ class MainActivity : Activity() {
             AppPrefs.setLanguage(this, if (AppPrefs.language(this) == "th") "en" else "th")
             render()
         }.apply { setPadding(0, dp(18), 0, dp(8)) })
+    }
+
+    private fun requestDnsVpnPermission() {
+        val prepareIntent = VpnService.prepare(this)
+        if (prepareIntent == null) {
+            startDnsVpnService()
+        } else {
+            startActivityForResult(prepareIntent, REQUEST_DNS_VPN)
+        }
+    }
+
+    private fun startDnsVpnService() {
+        val serviceIntent = Intent(this, DnsFilterVpnService::class.java)
+            .setAction(DnsFilterVpnService.ACTION_START)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
+            else startService(serviceIntent)
+            AppPrefs.setDnsVpnEnabled(this, true)
+        } catch (_: Exception) {
+            AppPrefs.setDnsVpnEnabled(this, false)
+            render()
+        }
+    }
+
+    private fun stopDnsVpn() {
+        AppPrefs.setDnsVpnEnabled(this, false)
+        startService(
+            Intent(this, DnsFilterVpnService::class.java)
+                .setAction(DnsFilterVpnService.ACTION_STOP)
+        )
+    }
+
+    @Deprecated("Deprecated in Android API; retained for compatibility with the current activity flow")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_DNS_VPN) {
+            if (resultCode == RESULT_OK) startDnsVpnService()
+            else AppPrefs.setDnsVpnEnabled(this, false)
+            render()
+        }
     }
 
     private fun showAppToAppDisclosure() {
