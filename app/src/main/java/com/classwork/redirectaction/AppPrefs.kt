@@ -1,0 +1,50 @@
+package com.classwork.redirectaction
+
+import android.content.Context
+
+internal object AppPrefs {
+    private const val PREFS = "redirect_guard_settings"
+    private const val KEY_LANGUAGE = "language"
+    private const val KEY_ENABLED = "guard_enabled"
+    private const val KEY_SHOPEE = "block_shopee"
+    private const val KEY_CUSTOM_HOSTS = "custom_hosts"
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun language(context: Context): String {
+        val saved = prefs(context).getString(KEY_LANGUAGE, null)
+        if (saved != null) return saved
+        return if (context.resources.configuration.locales[0].language == "th") "th" else "en"
+    }
+
+    fun setLanguage(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_LANGUAGE, if (value == "th") "th" else "en").apply()
+    }
+
+    fun isEnabled(context: Context) = prefs(context).getBoolean(KEY_ENABLED, true)
+    fun setEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ENABLED, value).apply()
+    }
+
+    fun blocksShopee(context: Context) = prefs(context).getBoolean(KEY_SHOPEE, true)
+    fun setBlocksShopee(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOPEE, value).apply()
+    }
+
+    fun customHosts(context: Context): Set<String> =
+        prefs(context).getString(KEY_CUSTOM_HOSTS, "").orEmpty()
+            .split(Regex("[,\\s]+"))
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .toSet()
+
+    fun setCustomHosts(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_CUSTOM_HOSTS, value.trim()).apply()
+    }
+}
+
+internal object Texts {
+    fun get(context: Context, thai: String, english: String): String =
+        if (AppPrefs.language(context) == "th") thai else english
+}
