@@ -68,7 +68,7 @@ internal object Ipv4UdpCodec {
         if (headerLength < 20 || packet.size < headerLength + 8) return null
         val totalLength = DnsPacket.u16(packet, 2)
         if (totalLength > packet.size || totalLength < headerLength + 8) return null
-        if (packet[9].toInt() and 0xff != 17) return null // UDP only
+        if ((packet[9].toInt() and 0xff) != 17) return null // UDP only
         val fragment = DnsPacket.u16(packet, 6)
         if (fragment and 0x3fff != 0) return null // Ignore fragmented IPv4 datagrams.
         val udpOffset = headerLength
@@ -85,7 +85,6 @@ internal object Ipv4UdpCodec {
     fun response(original: ByteArray, dnsPayload: ByteArray): ByteArray? {
         val parsed = parse(original) ?: return null
         if (parsed.destinationPort != 53) return null
-        val originalLength = DnsPacket.u16(original, 2)
         val headerLength = parsed.headerLength
         val udpLength = 8 + dnsPayload.size
         val totalLength = headerLength + udpLength
