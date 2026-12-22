@@ -31,7 +31,6 @@ class DnsFilterVpnService : VpnService() {
         }
         if (running.get()) return START_STICKY
 
-        startAsForeground()
         val established = runCatching {
             Builder()
                 .setSession("Redirect Guard DNS protection")
@@ -45,6 +44,15 @@ class DnsFilterVpnService : VpnService() {
         if (established == null) {
             AppPrefs.setDnsVpnEnabled(this, false)
             stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        try {
+            startAsForeground()
+        } catch (_: Exception) {
+            runCatching { established.close() }
+            AppPrefs.setDnsVpnEnabled(this, false)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -121,7 +129,7 @@ class DnsFilterVpnService : VpnService() {
                     socket.soTimeout = DNS_TIMEOUT_MS
                     val address = InetSocketAddress(server, 53)
                     socket.connect(address)
-                    socket.send(DatagramPacket(query, query.size))
+                    socket.send(DatagramPacket(query, query.size, address))
                     val responseBuffer = ByteArray(MAX_DNS_RESPONSE)
                     val incoming = DatagramPacket(responseBuffer, responseBuffer.size)
                     socket.receive(incoming)
@@ -206,7 +214,6 @@ class DnsFilterVpnService : VpnService() {
     companion object {
         const val ACTION_START = "com.classwork.redirectaction.action.START_DNS_VPN"
         const val ACTION_STOP = "com.classwork.redirectaction.action.STOP_DNS_VPN"
-        const val EXTRA_START = "start"
         private const val VPN_ADDRESS = "10.77.0.1"
         private const val DNS_ADDRESS = "10.77.0.2"
         private const val DNS_TIMEOUT_MS = 2500
