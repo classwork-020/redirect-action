@@ -73,7 +73,7 @@ class DnsFilterVpnService : VpnService() {
         try {
             while (running.get()) {
                 val count = input.read(buffer)
-                if (count <= 0) continue
+                if (count <= 0) break
                 val packet = buffer.copyOf(count)
                 val parsed = Ipv4UdpCodec.parse(packet) ?: continue
                 if (parsed.destinationPort != 53) continue
@@ -99,6 +99,8 @@ class DnsFilterVpnService : VpnService() {
             running.set(false)
             runCatching { input.close() }
             runCatching { output.close() }
+            AppPrefs.setDnsVpnEnabled(this, false)
+            stopSelf()
         }
     }
 
