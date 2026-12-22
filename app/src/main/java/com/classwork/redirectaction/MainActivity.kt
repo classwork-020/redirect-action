@@ -18,7 +18,8 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 
-class MainActivity : Activity() {\n    companion object { private const val REQUEST_DNS_VPN = 1002 }
+class MainActivity : Activity() {
+    companion object { private const val REQUEST_DNS_VPN = 1002 }
     private val blue = Color.rgb(37, 99, 235)
     private val dark = Color.rgb(15, 23, 42)
     private val muted = Color.rgb(100, 116, 139)
