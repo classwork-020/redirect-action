@@ -117,10 +117,9 @@ class DnsFilterVpnService : VpnService() {
                 .filterNot { it.hostAddress == DNS_ADDRESS }
         }.getOrDefault(emptyList())
 
-        val candidates = (servers + listOf(
-            InetAddress.getByName("1.1.1.1"),
-            InetAddress.getByName("8.8.8.8")
-        )).filterNot { it.isLoopbackAddress || it.isAnyLocalAddress }.distinct()
+        val candidates = servers
+            .filterNot { it.isLoopbackAddress || it.isAnyLocalAddress || it.hostAddress == DNS_ADDRESS }
+            .distinct()
 
         for (server in candidates) {
             val response = runCatching {
