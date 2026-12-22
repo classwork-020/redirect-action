@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Redirect Guard</string>
+    <string name="accessibility_service_label">การป้องกันการเปิดแอปข้ามแอป</string>
+    <string name="accessibility_service_description">ตรวจเฉพาะชื่อแพ็กเกจของแอปที่อยู่ด้านหน้า เมื่อมีการเปิดแอปที่ถูกบล็อกจากแอปอื่น Redirect Guard จะสั่งย้อนกลับด้วยปุ่ม Back ของ Android โดยไม่อ่านข้อความบนหน้าจอหรือบันทึกเหตุการณ์ Accessibility</string>
+</resources>

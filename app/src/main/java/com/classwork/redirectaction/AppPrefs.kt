@@ -8,6 +8,10 @@ internal object AppPrefs {
     private const val KEY_ENABLED = "guard_enabled"
     private const val KEY_SHOPEE = "block_shopee"
     private const val KEY_CUSTOM_HOSTS = "custom_hosts"
+    private const val KEY_APP_TO_APP_ENABLED = "app_to_app_enabled"
+    private const val KEY_APP_TO_APP_DISCLOSURE = "app_to_app_disclosure_accepted"
+    private const val KEY_SHOPEE_APP = "block_shopee_app"
+    private const val KEY_CUSTOM_PACKAGES = "custom_blocked_packages"
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -41,6 +45,37 @@ internal object AppPrefs {
 
     fun setCustomHosts(context: Context, value: String) {
         prefs(context).edit().putString(KEY_CUSTOM_HOSTS, value.trim()).apply()
+    }
+
+    fun isAppToAppEnabled(context: Context) =
+        prefs(context).getBoolean(KEY_APP_TO_APP_ENABLED, false)
+
+    fun setAppToAppEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_APP_TO_APP_ENABLED, value).apply()
+    }
+
+    fun hasAcceptedAppToAppDisclosure(context: Context) =
+        prefs(context).getBoolean(KEY_APP_TO_APP_DISCLOSURE, false)
+
+    fun setAcceptedAppToAppDisclosure(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_APP_TO_APP_DISCLOSURE, value).apply()
+    }
+
+    fun blocksShopeeApp(context: Context) =
+        prefs(context).getBoolean(KEY_SHOPEE_APP, true)
+
+    fun setBlocksShopeeApp(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOPEE_APP, value).apply()
+    }
+
+    fun customBlockedPackages(context: Context): Set<String> =
+        AppLaunchPolicy.normalizePackageNames(
+            prefs(context).getString(KEY_CUSTOM_PACKAGES, "").orEmpty()
+                .split(Regex("[,\\s]+"))
+        )
+
+    fun setCustomBlockedPackages(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_CUSTOM_PACKAGES, value.trim()).apply()
     }
 }
 
