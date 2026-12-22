@@ -98,9 +98,15 @@ class DnsFilterVpnService : VpnService() {
     private fun forwardDns(query: ByteArray): ByteArray? {
         val servers = runCatching {
             val connectivity = getSystemService(ConnectivityManager::class.java)
-            connectivity.activeNetwork?.let { network ->
-                connectivity.getLinkProperties(network)?.dnsServers
-            }.orEmpty()
+            connectivity.allNetworks
+                .filter { network ->
+                    val capabilities = connectivity.getNetworkCapabilities(network)
+                    capabilities != null &&
+                        !capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) &&
+                        capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                }
+                .flatMap { network -> connectivity.getLinkProperties(network)?.dnsServers.orEmpty() }
+                .filterNot { it.hostAddress == DNS_ADDRESS }
         }.getOrDefault(emptyList())
 
         val candidates = (servers + listOf(
