@@ -57,14 +57,14 @@ class MainActivity : Activity() {
             requestDefaultBrowserRole()
         }.apply { setPadding(0, dp(8), 0, dp(16)) })
 
-        content.addView(Switch(this).apply {
+        content.addView(Switch(this@MainActivity).apply {
             text = Texts.get(this, "เปิดการป้องกันลิงก์", "Enable redirect protection")
             textSize = 16f
             isChecked = AppPrefs.isEnabled(this@MainActivity)
             setOnCheckedChangeListener { _, checked -> AppPrefs.setEnabled(this@MainActivity, checked) }
         }, marginParams(top = 12, bottom = 12))
 
-        content.addView(Switch(this).apply {
+        content.addView(Switch(this@MainActivity).apply {
             text = Texts.get(this, "บล็อกปลายทาง Shopee", "Block Shopee destinations")
             textSize = 16f
             isChecked = AppPrefs.blocksShopee(this@MainActivity)
