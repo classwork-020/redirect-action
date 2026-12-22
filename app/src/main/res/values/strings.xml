@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Redirect Guard</string>
+    <string name="accessibility_service_label">App-to-app launch protection</string>
+    <string name="accessibility_service_description">Checks only the package name of the foreground app. When a blocked app is opened from another app, Redirect Guard performs the Android Back action. It does not read screen text or store accessibility events.</string>
 </resources>

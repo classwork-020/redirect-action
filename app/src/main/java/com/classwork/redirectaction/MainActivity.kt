@@ -1,7 +1,9 @@
 package com.classwork.redirectaction
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.role.RoleManager
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
@@ -65,14 +67,14 @@ class MainActivity : Activity() {
         }, marginParams(top = 12, bottom = 12))
 
         content.addView(Switch(this@MainActivity).apply {
-            text = Texts.get(this@MainActivity, "บล็อกปลายทาง Shopee", "Block Shopee destinations")
+            text = Texts.get(this@MainActivity, "บล็อกปลายทาง Shopee บนเว็บ", "Block Shopee web destinations")
             textSize = 16f
             isChecked = AppPrefs.blocksShopee(this@MainActivity)
             setOnCheckedChangeListener { _, checked -> AppPrefs.setBlocksShopee(this@MainActivity, checked) }
         }, marginParams(top = 8, bottom = 16))
 
         content.addView(text(
-            Texts.get(this, "โดเมนที่ต้องการบล็อกเพิ่มเติม", "Additional blocked domains"),
+            Texts.get(this, "โดเมนเว็บที่ต้องการบล็อกเพิ่มเติม", "Additional blocked web domains"),
             16, dark, true
         ))
         content.addView(text(
@@ -95,21 +97,143 @@ class MainActivity : Activity() {
             hosts.clearFocus()
         })
 
+        content.addView(text(
+            Texts.get(this, "การป้องกันการเปิดแอปข้ามแอป", "App-to-app launch protection"),
+            18, dark, true
+        ).apply { setPadding(0, dp(28), 0, dp(4)) })
+        content.addView(text(
+            Texts.get(
+                this,
+                "ตรวจจับเมื่อแอปอื่นพยายามเปิดแอปที่อยู่ในรายการบล็อก แล้วสั่งย้อนกลับทันที ฟีเจอร์นี้ต้องเปิด Accessibility ด้วยตนเอง",
+                "Detects when another app opens an app on the block list, then immediately sends Android Back. You must enable the Accessibility service yourself."
+            ),
+            13, muted, false
+        ).apply { setPadding(0, dp(2), 0, dp(8)) })
+
+        content.addView(Switch(this@MainActivity).apply {
+            text = Texts.get(this@MainActivity, "เปิดการป้องกัน App-to-app", "Enable app-to-app protection")
+            textSize = 16f
+            isChecked = AppPrefs.isAppToAppEnabled(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                if (checked) {
+                    if (!AppPrefs.hasAcceptedAppToAppDisclosure(this@MainActivity)) {
+                        showAppToAppDisclosure()
+                    } else {
+                        AppPrefs.setAppToAppEnabled(this@MainActivity, true)
+                        render()
+                        if (!isAppLaunchGuardServiceEnabled()) openAccessibilitySettings()
+                    }
+                } else {
+                    AppPrefs.setAppToAppEnabled(this@MainActivity, false)
+                    render()
+                }
+            }
+        }, marginParams(top = 8, bottom = 8))
+
+        val serviceEnabled = isAppLaunchGuardServiceEnabled()
+        val appGuardEnabled = AppPrefs.isAppToAppEnabled(this)
+        val status = when {
+            !appGuardEnabled -> Texts.get(this, "สถานะ: ปิดการป้องกัน App-to-app", "Status: App-to-app protection is off")
+            serviceEnabled -> Texts.get(this, "สถานะ: เปิด Accessibility service แล้ว", "Status: Accessibility service is enabled")
+            else -> Texts.get(this, "สถานะ: ยังไม่ได้เปิด Accessibility service", "Status: Accessibility service is not enabled")
+        }
+        content.addView(text(
+            status, 14, if (appGuardEnabled && serviceEnabled) Color.rgb(21, 128, 61) else muted, true
+        ).apply { setPadding(0, dp(4), 0, dp(8)) })
+
+        content.addView(button(
+            Texts.get(this, "เปิดการตั้งค่า Accessibility ของ Android", "Open Android Accessibility settings")
+        ) { openAccessibilitySettings() }.apply { setPadding(0, dp(4), 0, dp(12)) })
+
+        content.addView(Switch(this@MainActivity).apply {
+            text = Texts.get(this@MainActivity, "บล็อกการเปิดแอป Shopee", "Block launches into the Shopee app")
+            textSize = 16f
+            isChecked = AppPrefs.blocksShopeeApp(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                AppPrefs.setBlocksShopeeApp(this@MainActivity, checked)
+            }
+        }, marginParams(top = 4, bottom = 8))
+
+        content.addView(text(
+            Texts.get(this, "Package ID ของแอปอื่นที่ต้องการบล็อก", "Package IDs of other apps to block"),
+            16, dark, true
+        ))
+        content.addView(text(
+            Texts.get(
+                this,
+                "ใส่ Package ID คั่นด้วยจุลภาค เช่น com.example.app โดยดูค่าได้จากส่วน id= ใน URL ของ Google Play",
+                "Enter package IDs separated by commas, for example com.example.app. You can find one after id= in a Google Play URL."
+            ),
+            13, muted, false
+        ).apply { setPadding(0, dp(4), 0, dp(8)) })
+
+        val packages = EditText(this).apply {
+            setText(AppPrefs.customBlockedPackages(this@MainActivity).joinToString(", "))
+            hint = "com.example.app, com.other.app"
+            minLines = 2
+            maxLines = 4
+            textSize = 14f
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackgroundColor(Color.WHITE)
+        }
+        content.addView(packages, marginParams(bottom = 8))
+        content.addView(button(Texts.get(this, "บันทึก Package ID", "Save package IDs")) {
+            AppPrefs.setCustomBlockedPackages(this, packages.text.toString())
+            packages.clearFocus()
+            render()
+        })
+
+        content.addView(text(
+            Texts.get(
+                this,
+                "ข้อจำกัด App-to-app: Android เริ่มเปิดแอปปลายทางก่อนส่งเหตุการณ์ให้ Accessibility Service จึงอาจเห็นแอปปลายทางแวบหนึ่ง การเปิดแอปเองจากหน้า Home จะไม่ถูกบล็อก แต่การเปิดจาก notification หรือบาง launcher อาจแยกจากการ redirect ไม่ได้ และการทำงานขึ้นกับผู้ผลิตอุปกรณ์",
+                "App-to-app limitation: Android starts the destination before notifying the Accessibility service, so the destination may briefly appear. Launches from the Home screen are exempt, but notification launches and some launchers may not be distinguishable from redirects. Behavior can vary by device."
+            ),
+            13, muted, false
+        ).apply { setPadding(0, dp(20), 0, 0) })
+
         content.addView(button(
             if (AppPrefs.language(this) == "th") "Switch to English" else "เปลี่ยนเป็นภาษาไทย"
         ) {
             AppPrefs.setLanguage(this, if (AppPrefs.language(this) == "th") "en" else "th")
             render()
         }.apply { setPadding(0, dp(18), 0, dp(8)) })
+    }
 
-        content.addView(text(
-            Texts.get(
-                this,
-                "ข้อจำกัด: ตรวจจับลิงก์เว็บ HTTP/HTTPS ที่ Android ส่งเข้ามายังแอปนี้เท่านั้น ลิงก์ที่เปิดแอปผ่าน package intent หรือ custom scheme โดยตรงอาจข้ามตัวกรองได้ และการเปลี่ยนเส้นทางด้วย JavaScript ยังไม่ถูกตรวจสอบ",
-                "Limitations: This checks HTTP/HTTPS links routed through this app. Explicit package intents or custom schemes may bypass it, and JavaScript-based redirects are not inspected."
-            ),
-            13, muted, false
-        ).apply { setPadding(0, dp(24), 0, 0) })
+    private fun showAppToAppDisclosure() {
+        AlertDialog.Builder(this)
+            .setTitle(Texts.get(this, "การอนุญาต Accessibility", "Accessibility permission disclosure"))
+            .setMessage(
+                Texts.get(
+                    this,
+                    "Redirect Guard จะใช้ Accessibility Service เพื่ออ่านเฉพาะชื่อ Package ของหน้าต่างแอปที่อยู่ด้านหน้า เมื่อแอปจากรายการบล็อกถูกเปิดจากแอปอื่น ระบบจะสั่งปุ่ม Back เพื่อย้อนกลับ\n\nแอปจะไม่อ่านข้อความ รูปภาพ รหัสผ่าน หรือเนื้อหาบนหน้าจอ และไม่ส่งหรือบันทึกเหตุการณ์นี้ไปที่เซิร์ฟเวอร์\n\nข้อควรทราบ: Android เริ่มเปิดแอปเป้าหมายก่อนที่เราจะตรวจพบ จึงอาจเห็นแอปนั้นแวบหนึ่ง การบล็อกไม่รับประกันกับทุกอุปกรณ์หรือทุกวิธีเปิดแอป",
+                    "Redirect Guard uses an Accessibility service to read only the package name of the foreground app window. When an app on your block list is opened from another app, it sends Android Back to return to the previous app.\n\nIt does not read screen text, images, passwords, or other on-screen content, and it does not upload or store these events.\n\nImportant: Android starts the target app before this service can detect it, so the target may briefly appear. Blocking is not guaranteed for every device or launch method."
+                )
+            )
+            .setNegativeButton(Texts.get(this, "ยกเลิก", "Cancel")) { _, _ -> render() }
+            .setPositiveButton(Texts.get(this, "ยอมรับและไปตั้งค่า", "Accept and open settings")) { _, _ ->
+                AppPrefs.setAcceptedAppToAppDisclosure(this, true)
+                AppPrefs.setAppToAppEnabled(this, true)
+                render()
+                openAccessibilitySettings()
+            }
+            .setOnCancelListener { render() }
+            .show()
+    }
+
+    private fun openAccessibilitySettings() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    private fun isAppLaunchGuardServiceEnabled(): Boolean {
+        val enabledServices = Settings.Secure.getString(
+            contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ).orEmpty()
+        val expected = ComponentName(this, AppLaunchGuardService::class.java)
+        return enabledServices.split(':').any { value ->
+            ComponentName.unflattenFromString(value) == expected
+        }
     }
 
     private fun isDefaultBrowser(): Boolean {
